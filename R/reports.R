@@ -494,10 +494,12 @@ plot_subcat_heatmap_static <- function(agg_field,
     d <-
       agg_field_values[, c(timepoint_aggcol_name, f), with = FALSE]
     names(d)[2] <- aggregation_function
-    d[, field_name := agg_fun_subcat_value(f)]
+    d[, field_name := f]
     data <- rbind(data, d)
   }
-  data[, field_name := factor(field_name, levels = agg_fun_subcat_value(heatmap_fields))]
+  # Keep unique column identifiers as factor levels so distinct strata with
+  # identical display labels (e.g. literal "NA" and missing NA) do not collide.
+  data[, field_name := factor(field_name, levels = heatmap_fields)]
 
   fill_colour <- agg_fun$heatmap_fill_colour
   # when the only values are zero, make sure the fill colour is white (as
@@ -523,6 +525,9 @@ plot_subcat_heatmap_static <- function(agg_field,
       breaks = scales::breaks_pretty(12),
       labels = scales::label_date_short(sep = " "),
       expand = c(0, 0)
+    ) +
+    ggplot2::scale_y_discrete(
+      labels = stats::setNames(agg_fun_subcat_value(heatmap_fields), heatmap_fields)
     ) +
     ggplot2::labs(y = paste0(agg_fun$friendly_name_long, "\n(", agg_field$column_name, ")"), x = NULL) +
     # facet by variable (field name) to create separate bars

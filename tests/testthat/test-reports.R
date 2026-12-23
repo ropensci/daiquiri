@@ -360,6 +360,46 @@ test_that("plot_subcat_heatmap_static() looks how it should", {
 })
 
 
+test_that("plot_subcat_heatmap_static() handles strata containing literal 'NA' alongside missing values", {
+  df <- data.table::data.table(
+    col_timepoint = c(
+      rep("2022-01-01", 3),
+      rep("2022-01-02", 3)
+    ),
+    col_stratify = c("", "NA", "SITE1", "NULL", "NA", "SITE1")
+  )
+  source_data <- prepare_data(
+    df,
+    field_types = field_types(
+      col_timepoint = ft_timepoint(),
+      col_stratify = ft_strata()
+    ),
+    na = c("", "NULL"),
+    show_progress = FALSE
+  )
+  aggregated_data <- aggregate_data(
+    source_data,
+    aggregation_timeunit = "day",
+    show_progress = FALSE
+  )
+
+  for (agg_fun in c("stratum_n", "stratum_perc")) {
+    p <- plot_subcat_heatmap_static(
+      agg_field = aggregated_data$aggregated_fields$col_stratify,
+      aggregation_function = agg_fun
+    )
+    built <- ggplot2::ggplot_build(p)
+    expect_equal(nrow(built$layout$layout), 3)
+    y_labels <- vapply(
+      built$layout$panel_scales_y,
+      function(s) s$get_labels()[1],
+      character(1)
+    )
+    expect_equal(y_labels, c("NA", "SITE1", "NA"))
+  }
+})
+
+
 test_that("plot_stratified_facetgrid_static() looks how it should", {
   df <- read_data(test_path("testdata", "completetestset.csv"))
   source_data <- prepare_data(

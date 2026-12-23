@@ -356,3 +356,32 @@ test_that("daiquiri_report() creates report without error when subcats contain s
   expect_true(file.remove(testdaiq_obj$report_filename))
 })
 
+
+test_that("daiquiri_report() creates stratified report without error when strata contain literal 'NA' not in na", {
+  df <-
+    data.table::data.table(
+      "col_timepoint" = c(rep("2022-01-01", 4),
+                          rep("2022-01-02", 4)),
+      "col_numeric" = seq(1, 8),
+      "col_stratify" = c("", "NULL", "NA", "SITE1", "", "NA", "SITE1", "SITE2")
+    )
+  testdaiq_obj <- daiquiri_report(
+    df,
+    field_types = field_types(
+      col_timepoint = ft_timepoint(),
+      col_numeric = ft_numeric(),
+      col_stratify = ft_strata()
+    ),
+    na = c("", "NULL"),
+    dataset_description = "stratified_literal_na",
+    aggregation_timeunit = "day",
+    report_title = "Stratified Literal NA Test Set",
+    save_directory = tempdir(),
+    save_filename = "daiquiri_testthatreport_literal_na",
+    show_progress = FALSE
+  )
+
+  expect_true(file.exists(testdaiq_obj$report_filename))
+  expect_true(file.remove(testdaiq_obj$report_filename))
+})
+
